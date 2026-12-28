@@ -39,6 +39,24 @@ services:
       - "5050:5050"
 ```
 
+### Chart dimensions
+
+All chart endpoints accept optional `image_width` and `image_height` fields in the JSON body.
+Each dimension defaults to 1600 pixels and accepts integers from 1 to 4096.
+For example, POST the following to `/api/common-charts/treemap` for an 800 × 600 PNG.
+
+```json
+{
+  "label": ["A", "B"],
+  "sizes": [1, 2],
+  "image_format": "png",
+  "image_width": 800,
+  "image_height": 600
+}
+```
+
+SVG uses the same figure size at 200 dpi, expressed in points (288 × 216 pt for this example).
+
 ## Development
 
 To setup the development environment use the following commands:

@@ -1,10 +1,10 @@
 from enum import Enum
-import json
+import math
 from typing import List, NamedTuple
-from pydantic import BaseModel, field_validator, ValidationInfo, model_validator
+from pydantic import BaseModel, Field, field_validator, ValidationInfo, model_validator
 from fastapi import Response, status
 from matplotlib.figure import Figure
-from app import figure
+from app import constants, figure
 
 
 class ImageFormat(str, Enum):
@@ -65,8 +65,28 @@ class FigureResponse(Response):
             super().__init__(content, media_type="image/png")
 
 
-class BarplotBody(BaseModel):
+class ChartBody(BaseModel):
     image_format: ImageFormat = ImageFormat.svg
+    image_width: int = Field(
+        default=constants.figsize[0] * constants.dpi, ge=1, le=4096, description="Width in pixels"
+    )
+    image_height: int = Field(
+        default=constants.figsize[1] * constants.dpi, ge=1, le=4096, description="Height in pixels"
+    )
+
+    def render(self, fig: Figure) -> FigureResponse:
+        def inches(pixels: int) -> float:
+            size = pixels / constants.dpi
+            # Agg truncates fractional pixels, e.g. 402 / 200 * 200 is just below 402.
+            if size * constants.dpi < pixels:
+                return math.nextafter(size, math.inf)
+            return size
+
+        fig.set_size_inches(inches(self.image_width), inches(self.image_height))
+        return FigureResponse(fig, self.image_format)
+
+
+class BarplotBody(ChartBody):
     x: List[int]
     xlabel: str
     y: List[int]
@@ -84,8 +104,7 @@ class BarplotBody(BaseModel):
         return self
 
 
-class TreemapBody(BaseModel):
-    image_format: ImageFormat = ImageFormat.svg
+class TreemapBody(ChartBody):
     label: List[str]
     sizes: List[int]
 
@@ -102,26 +121,22 @@ class TreemapBody(BaseModel):
         return sizes
 
 
-class SingleLayerNetworkBody(BaseModel):
-    image_format: ImageFormat = ImageFormat.svg
+class SingleLayerNetworkBody(ChartBody):
     layout: Layout = Layout.circular
     edge_list: str
 
 
-class SingleLayerCommunityBody(BaseModel):
-    image_format: ImageFormat = ImageFormat.svg
+class SingleLayerCommunityBody(ChartBody):
     layout: Layout = Layout.circular
     edge_list: str
     community_list: str
 
 
-class MultiLayerSlicesBody(BaseModel):
-    image_format: ImageFormat = ImageFormat.svg
+class MultiLayerSlicesBody(ChartBody):
     edge_list: str
 
 
-class MultiLayerCommunitySlicesBody(BaseModel):
-    image_format: ImageFormat = ImageFormat.svg
+class MultiLayerCommunitySlicesBody(ChartBody):
     edge_list: str
     community_list: str
 
